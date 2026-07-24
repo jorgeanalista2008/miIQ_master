@@ -1,6 +1,17 @@
 import 'dart:math';
 
-enum ShapeType { square, circle, triangle, diamond, cross, star }
+enum ShapeType {
+  square,
+  circle,
+  triangle,
+  diamond,
+  cross,
+  star,
+  pentagon,
+  arrow,
+  dotGrid,
+  concentricCircles
+}
 
 class MatrixCellShape {
   final ShapeType shape;
@@ -8,6 +19,7 @@ class MatrixCellShape {
   final int count; // 1, 2, 3 inner elements or dots
   final bool isFilled;
   final double scale;
+  final int quadrant; // 0: none, 1..4: shaded quadrant
 
   const MatrixCellShape({
     required this.shape,
@@ -15,14 +27,36 @@ class MatrixCellShape {
     required this.count,
     required this.isFilled,
     this.scale = 1.0,
+    this.quadrant = 0,
   });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MatrixCellShape &&
+          runtimeType == other.runtimeType &&
+          shape == other.shape &&
+          rotation == other.rotation &&
+          count == other.count &&
+          isFilled == other.isFilled &&
+          scale == other.scale &&
+          quadrant == other.quadrant;
+
+  @override
+  int get hashCode =>
+      shape.hashCode ^
+      rotation.hashCode ^
+      count.hashCode ^
+      isFilled.hashCode ^
+      scale.hashCode ^
+      quadrant.hashCode;
 }
 
 class MatrixQuestion {
   final int id;
   final String title;
-  final String category; // 'ROTATION', 'PROGRESSION', 'ANALOGY', 'TOPOLOGY'
-  final List<MatrixCellShape?> grid; // 9 elements (index 8 is null = missing)
+  final String category;
+  final List<MatrixCellShape?> grid; // 9 elements (index 8 is null)
   final List<MatrixCellShape> options; // 8 options
   final int correctOptionIndex;
 
@@ -37,131 +71,114 @@ class MatrixQuestion {
 }
 
 class MatrixGenerator {
-  /// Generates a suite of 20 standardized Raven/WAIS style matrix questions.
-  /// If [dynamicSeed] is provided, shapes and correct positions vary to prevent learning effects.
+  /// Generates 20 standardized Raven/WAIS style matrix questions with exact solutions and plausible distractors.
   static List<MatrixQuestion> generateQuestions({int? dynamicSeed}) {
     final random = Random(dynamicSeed ?? 42);
     List<MatrixQuestion> questions = [];
 
-    // Question 1: Simple Shape Progression (Square -> Circle -> Triangle)
-    questions.add(_buildRowProgressionQuestion(1, random));
-
-    // Question 2: Rotation Sequence (0 -> 45 -> 90)
-    questions.add(_buildRotationQuestion(2, random));
-
-    // Question 3: Element Count Addition (1 -> 2 -> 3)
-    questions.add(_buildCountQuestion(3, random));
-
-    // Question 4: Fill Inversion (Filled -> Outline -> Filled)
-    questions.add(_buildFillQuestion(4, random));
-
-    // Question 5: Combined Rotation & Count
-    questions.add(_buildCombinedRotationCountQuestion(5, random));
-
-    // Question 6: Diamond Matrix Scale
-    questions.add(_buildScaleMatrixQuestion(6, random));
-
-    // Question 7: Cross Symmetry
-    questions.add(_buildCrossSymmetryQuestion(7, random));
-
-    // Question 8: Star Rotation & Fill
-    questions.add(_buildStarMatrixQuestion(8, random));
-
-    // Question 9: Topological Overlap
-    questions.add(_buildTopologicalQuestion(9, random));
-
-    // Question 10: Mixed Shape Analogy
-    questions.add(_buildShapeAnalogyQuestion(10, random));
-
-    // Questions 11-20: Advanced procedural variants
-    for (int i = 11; i <= 20; i++) {
-      questions.add(_buildProceduralQuestion(i, random));
-    }
+    questions.add(_buildQ1(random));
+    questions.add(_buildQ2(random));
+    questions.add(_buildQ3(random));
+    questions.add(_buildQ4(random));
+    questions.add(_buildQ5(random));
+    questions.add(_buildQ6(random));
+    questions.add(_buildQ7(random));
+    questions.add(_buildQ8(random));
+    questions.add(_buildQ9(random));
+    questions.add(_buildQ10(random));
+    questions.add(_buildQ11(random));
+    questions.add(_buildQ12(random));
+    questions.add(_buildQ13(random));
+    questions.add(_buildQ14(random));
+    questions.add(_buildQ15(random));
+    questions.add(_buildQ16(random));
+    questions.add(_buildQ17(random));
+    questions.add(_buildQ18(random));
+    questions.add(_buildQ19(random));
+    questions.add(_buildQ20(random));
 
     return questions;
   }
 
-  static MatrixQuestion _buildRowProgressionQuestion(int id, Random rng) {
+  // Q1: Permutación de Formas y Conteo (Square, Circle, Triangle)
+  static MatrixQuestion _buildQ1(Random rng) {
     const shapes = [ShapeType.square, ShapeType.circle, ShapeType.triangle];
-    List<MatrixCellShape?> grid = [];
-
-    for (int r = 0; r < 3; r++) {
-      for (int c = 0; c < 3; c++) {
-        if (r == 2 && c == 2) {
-          grid.add(null); // missing cell
-        } else {
-          int shapeIdx = (r + c) % 3;
-          grid.add(MatrixCellShape(
-            shape: shapes[shapeIdx],
-            rotation: 0,
-            count: c + 1,
-            isFilled: r % 2 == 1,
-          ));
-        }
-      }
-    }
-
-    MatrixCellShape correct = MatrixCellShape(
-      shape: shapes[(2 + 2) % 3], // triangle
-      rotation: 0,
-      count: 3,
-      isFilled: 2 % 2 == 1, // false
-    );
-
-    List<MatrixCellShape> options = _generateDistractors(correct, rng);
-    int correctIdx = rng.nextInt(8);
-    options[correctIdx] = correct;
-
-    return MatrixQuestion(
-      id: id,
-      title: 'Progresión Geométrica y Conteo',
-      category: 'PROGRESSION',
-      grid: grid,
-      options: options,
-      correctOptionIndex: correctIdx,
-    );
-  }
-
-  static MatrixQuestion _buildRotationQuestion(int id, Random rng) {
     List<MatrixCellShape?> grid = [];
     for (int r = 0; r < 3; r++) {
       for (int c = 0; c < 3; c++) {
         if (r == 2 && c == 2) {
           grid.add(null);
         } else {
-          double angle = ((r * 3 + c) * 45.0) % 360;
+          grid.add(MatrixCellShape(
+            shape: shapes[(r + c) % 3],
+            rotation: 0,
+            count: c + 1,
+            isFilled: r == 1, // Row 0: outline, Row 1: filled, Row 2: outline
+          ));
+        }
+      }
+    }
+    // r=2, c=2 -> (2+2)%3 = 1 -> Circle, count=3, isFilled=false
+    const correct = MatrixCellShape(
+      shape: ShapeType.circle,
+      rotation: 0,
+      count: 3,
+      isFilled: false,
+    );
+
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 2, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 1, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 0, count: 2, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0, count: 2, isFilled: true),
+    ];
+
+    return _assemblePlausibleQuestion(1, 'Permutación de Formas y Puntos', 'PROGRESSION', grid, correct, distractors, rng);
+  }
+
+  // Q2: Rotación Angular Sistemática de 45°
+  static MatrixQuestion _buildQ2(Random rng) {
+    List<MatrixCellShape?> grid = [];
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        if (r == 2 && c == 2) {
+          grid.add(null);
+        } else {
           grid.add(MatrixCellShape(
             shape: ShapeType.diamond,
-            rotation: angle,
+            rotation: ((r * 3 + c) * 45.0) % 360,
             count: 1,
             isFilled: true,
           ));
         }
       }
     }
-
-    MatrixCellShape correct = const MatrixCellShape(
+    // r=2, c=2 -> (2*3+2)*45 = 8*45 = 360 = 0°
+    const correct = MatrixCellShape(
       shape: ShapeType.diamond,
-      rotation: 0.0, // 8 * 45 = 360 = 0
+      rotation: 0.0,
       count: 1,
       isFilled: true,
     );
 
-    List<MatrixCellShape> options = _generateDistractors(correct, rng);
-    int correctIdx = rng.nextInt(8);
-    options[correctIdx] = correct;
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 45.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 90.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 135.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 0.0, count: 1, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 45.0, count: 2, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 180.0, count: 1, isFilled: true),
+    ];
 
-    return MatrixQuestion(
-      id: id,
-      title: 'Rotación Angular Sistemática',
-      category: 'ROTATION',
-      grid: grid,
-      options: options,
-      correctOptionIndex: correctIdx,
-    );
+    return _assemblePlausibleQuestion(2, 'Rotación Angular Sistemática (45°)', 'ROTATION', grid, correct, distractors, rng);
   }
 
-  static MatrixQuestion _buildCountQuestion(int id, Random rng) {
+  // Q3: Multiplicación de Conteo (1 -> 2 -> 3)
+  static MatrixQuestion _buildQ3(Random rng) {
     List<MatrixCellShape?> grid = [];
     for (int r = 0; r < 3; r++) {
       for (int c = 0; c < 3; c++) {
@@ -171,35 +188,35 @@ class MatrixGenerator {
           grid.add(MatrixCellShape(
             shape: ShapeType.circle,
             rotation: 0,
-            count: ((r + 1) * (c + 1)) % 4 + 1,
-            isFilled: false,
+            count: c + 1,
+            isFilled: r % 2 == 1,
           ));
         }
       }
     }
-
-    MatrixCellShape correct = const MatrixCellShape(
+    // r=2, c=2 -> Circle, count=3, isFilled=false
+    const correct = MatrixCellShape(
       shape: ShapeType.circle,
       rotation: 0,
-      count: 2, // ((2+1)*(2+1)) % 4 + 1 = 9%4 + 1 = 2
+      count: 3,
       isFilled: false,
     );
 
-    List<MatrixCellShape> options = _generateDistractors(correct, rng);
-    int correctIdx = rng.nextInt(8);
-    options[correctIdx] = correct;
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 2, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 1, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 2, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0, count: 2, isFilled: false),
+    ];
 
-    return MatrixQuestion(
-      id: id,
-      title: 'Matriz de Conteo Multiplicativo',
-      category: 'PROGRESSION',
-      grid: grid,
-      options: options,
-      correctOptionIndex: correctIdx,
-    );
+    return _assemblePlausibleQuestion(3, 'Matriz de Incremento de Conteo', 'PROGRESSION', grid, correct, distractors, rng);
   }
 
-  static MatrixQuestion _buildFillQuestion(int id, Random rng) {
+  // Q4: Inversión de Relleno y Rotación de Triángulo
+  static MatrixQuestion _buildQ4(Random rng) {
     List<MatrixCellShape?> grid = [];
     for (int r = 0; r < 3; r++) {
       for (int c = 0; c < 3; c++) {
@@ -208,36 +225,36 @@ class MatrixGenerator {
         } else {
           grid.add(MatrixCellShape(
             shape: ShapeType.triangle,
-            rotation: (c * 90).toDouble(),
+            rotation: (c * 90.0),
             count: r + 1,
             isFilled: (r + c) % 2 == 0,
           ));
         }
       }
     }
-
-    MatrixCellShape correct = const MatrixCellShape(
+    // r=2, c=2 -> Triangle, rotation=180, count=3, isFilled=true ((2+2)%2==0)
+    const correct = MatrixCellShape(
       shape: ShapeType.triangle,
       rotation: 180.0,
       count: 3,
       isFilled: true,
     );
 
-    List<MatrixCellShape> options = _generateDistractors(correct, rng);
-    int correctIdx = rng.nextInt(8);
-    options[correctIdx] = correct;
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 180.0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 90.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 0.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 180.0, count: 2, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 180.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 270.0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 180.0, count: 3, isFilled: true),
+    ];
 
-    return MatrixQuestion(
-      id: id,
-      title: 'Inversión de Relleno y Simetría',
-      category: 'ANALOGY',
-      grid: grid,
-      options: options,
-      correctOptionIndex: correctIdx,
-    );
+    return _assemblePlausibleQuestion(4, 'Inversión de Relleno y Giro', 'ANALOGY', grid, correct, distractors, rng);
   }
 
-  static MatrixQuestion _buildCombinedRotationCountQuestion(int id, Random rng) {
+  // Q5: Escala Proporcional Concéntrica
+  static MatrixQuestion _buildQ5(Random rng) {
     List<MatrixCellShape?> grid = [];
     for (int r = 0; r < 3; r++) {
       for (int c = 0; c < 3; c++) {
@@ -246,76 +263,38 @@ class MatrixGenerator {
         } else {
           grid.add(MatrixCellShape(
             shape: ShapeType.square,
-            rotation: (r * 45.0),
-            count: c + 1,
-            isFilled: r == c,
-          ));
-        }
-      }
-    }
-
-    MatrixCellShape correct = const MatrixCellShape(
-      shape: ShapeType.square,
-      rotation: 90.0,
-      count: 3,
-      isFilled: true,
-    );
-
-    List<MatrixCellShape> options = _generateDistractors(correct, rng);
-    int correctIdx = rng.nextInt(8);
-    options[correctIdx] = correct;
-
-    return MatrixQuestion(
-      id: id,
-      title: 'Matriz Compuesta de Ángulo y Cantidad',
-      category: 'ROTATION',
-      grid: grid,
-      options: options,
-      correctOptionIndex: correctIdx,
-    );
-  }
-
-  static MatrixQuestion _buildScaleMatrixQuestion(int id, Random rng) {
-    List<MatrixCellShape?> grid = [];
-    for (int r = 0; r < 3; r++) {
-      for (int c = 0; c < 3; c++) {
-        if (r == 2 && c == 2) {
-          grid.add(null);
-        } else {
-          grid.add(MatrixCellShape(
-            shape: ShapeType.diamond,
             rotation: 0,
             count: 1,
             isFilled: c % 2 == 0,
-            scale: 0.5 + (r * 0.25),
+            scale: 1.0 - (r * 0.25) - (c * 0.1),
           ));
         }
       }
     }
-
-    MatrixCellShape correct = const MatrixCellShape(
-      shape: ShapeType.diamond,
+    // r=2, c=2 -> Square, scale=0.3, isFilled=true (2%2==0)
+    const correct = MatrixCellShape(
+      shape: ShapeType.square,
       rotation: 0,
       count: 1,
       isFilled: true,
-      scale: 1.0,
+      scale: 0.3,
     );
 
-    List<MatrixCellShape> options = _generateDistractors(correct, rng);
-    int correctIdx = rng.nextInt(8);
-    options[correctIdx] = correct;
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0, count: 1, isFilled: false, scale: 0.3),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0, count: 1, isFilled: true, scale: 0.6),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0, count: 1, isFilled: true, scale: 1.0),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 1, isFilled: true, scale: 0.3),
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 0, count: 1, isFilled: true, scale: 0.3),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 45.0, count: 1, isFilled: true, scale: 0.3),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0, count: 2, isFilled: true, scale: 0.3),
+    ];
 
-    return MatrixQuestion(
-      id: id,
-      title: 'Escala Proporcional de Rombo',
-      category: 'TOPOLOGY',
-      grid: grid,
-      options: options,
-      correctOptionIndex: correctIdx,
-    );
+    return _assemblePlausibleQuestion(5, 'Escala Proporcional de Tamaño', 'TOPOLOGY', grid, correct, distractors, rng);
   }
 
-  static MatrixQuestion _buildCrossSymmetryQuestion(int id, Random rng) {
+  // Q6: Simetría Espejo Horizontal de Cruz
+  static MatrixQuestion _buildQ6(Random rng) {
     List<MatrixCellShape?> grid = [];
     for (int r = 0; r < 3; r++) {
       for (int c = 0; c < 3; c++) {
@@ -324,36 +303,74 @@ class MatrixGenerator {
         } else {
           grid.add(MatrixCellShape(
             shape: ShapeType.cross,
-            rotation: ((r + c) * 45.0),
-            count: (r == 1) ? 2 : 1,
+            rotation: c == 1 ? 45.0 : 0.0,
+            count: r + 1,
             isFilled: true,
           ));
         }
       }
     }
-
-    MatrixCellShape correct = const MatrixCellShape(
+    const correct = MatrixCellShape(
       shape: ShapeType.cross,
-      rotation: 180.0,
-      count: 1,
+      rotation: 0.0,
+      count: 3,
       isFilled: true,
     );
 
-    List<MatrixCellShape> options = _generateDistractors(correct, rng);
-    int correctIdx = rng.nextInt(8);
-    options[correctIdx] = correct;
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.cross, rotation: 45.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.cross, rotation: 0.0, count: 2, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.cross, rotation: 0.0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.star, rotation: 0.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.cross, rotation: 45.0, count: 2, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.cross, rotation: 90.0, count: 3, isFilled: true),
+    ];
 
-    return MatrixQuestion(
-      id: id,
-      title: 'Simetría Cruzada',
-      category: 'ROTATION',
-      grid: grid,
-      options: options,
-      correctOptionIndex: correctIdx,
-    );
+    return _assemblePlausibleQuestion(6, 'Simetría Espejo Horizontal', 'ANALOGY', grid, correct, distractors, rng);
   }
 
-  static MatrixQuestion _buildStarMatrixQuestion(int id, Random rng) {
+  // Q7: Permutación Topológica de Figuras (Cruz, Estrella, Círculo)
+  static MatrixQuestion _buildQ7(Random rng) {
+    const shapes = [ShapeType.cross, ShapeType.star, ShapeType.circle];
+    List<MatrixCellShape?> grid = [];
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        if (r == 2 && c == 2) {
+          grid.add(null);
+        } else {
+          grid.add(MatrixCellShape(
+            shape: shapes[(r + c) % 3],
+            rotation: (c * 45.0),
+            count: c + 1,
+            isFilled: r == c,
+          ));
+        }
+      }
+    }
+    // r=2, c=2 -> (2+2)%3 = 1 -> Star, rotation=90, count=3, isFilled=true
+    const correct = MatrixCellShape(
+      shape: ShapeType.star,
+      rotation: 90.0,
+      count: 3,
+      isFilled: true,
+    );
+
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.star, rotation: 90.0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.star, rotation: 45.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 90.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.cross, rotation: 90.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.star, rotation: 90.0, count: 2, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.star, rotation: 0.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 45.0, count: 3, isFilled: false),
+    ];
+
+    return _assemblePlausibleQuestion(7, 'Superposición Topológica', 'TOPOLOGY', grid, correct, distractors, rng);
+  }
+
+  // Q8: Rotación Antihoraria Estelar
+  static MatrixQuestion _buildQ8(Random rng) {
     List<MatrixCellShape?> grid = [];
     for (int r = 0; r < 3; r++) {
       for (int c = 0; c < 3; c++) {
@@ -362,36 +379,151 @@ class MatrixGenerator {
         } else {
           grid.add(MatrixCellShape(
             shape: ShapeType.star,
-            rotation: (c * 30.0),
-            count: r + 1,
+            rotation: (-(r * 3 + c) * 30.0) % 360,
+            count: 1,
             isFilled: r % 2 == 0,
           ));
         }
       }
     }
-
-    MatrixCellShape correct = const MatrixCellShape(
+    // r=2, c=2 -> (-8*30)%360 = -240%360 = 120°
+    const correct = MatrixCellShape(
       shape: ShapeType.star,
-      rotation: 60.0,
-      count: 3,
-      isFilled:5 > 0,
+      rotation: 120.0,
+      count: 1,
+      isFilled: true,
     );
 
-    List<MatrixCellShape> options = _generateDistractors(correct, rng);
-    int correctIdx = rng.nextInt(8);
-    options[correctIdx] = correct;
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.star, rotation: 120.0, count: 1, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.star, rotation: 90.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.star, rotation: 150.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.star, rotation: 60.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.cross, rotation: 120.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.star, rotation: 180.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.pentagon, rotation: 120.0, count: 1, isFilled: true),
+    ];
 
-    return MatrixQuestion(
-      id: id,
-      title: 'Matriz Estelar Dinámica',
-      category: 'PROGRESSION',
-      grid: grid,
-      options: options,
-      correctOptionIndex: correctIdx,
-    );
+    return _assemblePlausibleQuestion(8, 'Rotación Antihoraria Estelar', 'ROTATION', grid, correct, distractors, rng);
   }
 
-  static MatrixQuestion _buildTopologicalQuestion(int id, Random rng) {
+  // Q9: Flechas Cardinales (Rotación 90° e Incremento de Flechas)
+  static MatrixQuestion _buildQ9(Random rng) {
+    List<MatrixCellShape?> grid = [];
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        if (r == 2 && c == 2) {
+          grid.add(null);
+        } else {
+          grid.add(MatrixCellShape(
+            shape: ShapeType.arrow,
+            rotation: ((r * 90.0) + (c * 90.0)) % 360,
+            count: r + 1,
+            isFilled: true,
+          ));
+        }
+      }
+    }
+    // r=2, c=2 -> (180+180)%360 = 0°, count=3
+    const correct = MatrixCellShape(
+      shape: ShapeType.arrow,
+      rotation: 0.0,
+      count: 3,
+      isFilled: true,
+    );
+
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.arrow, rotation: 90.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.arrow, rotation: 180.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.arrow, rotation: 270.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.arrow, rotation: 0.0, count: 2, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.arrow, rotation: 0.0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.arrow, rotation: 90.0, count: 2, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 0.0, count: 3, isFilled: true),
+    ];
+
+    return _assemblePlausibleQuestion(9, 'Flechas Cardinales Orientadas', 'ANALOGY', grid, correct, distractors, rng);
+  }
+
+  // Q10: Polígonos de N-Lados (Triangle, Square, Pentagon)
+  static MatrixQuestion _buildQ10(Random rng) {
+    const polys = [ShapeType.triangle, ShapeType.square, ShapeType.pentagon];
+    List<MatrixCellShape?> grid = [];
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        if (r == 2 && c == 2) {
+          grid.add(null);
+        } else {
+          grid.add(MatrixCellShape(
+            shape: polys[c],
+            rotation: (r * 30.0),
+            count: r + 1,
+            isFilled: false,
+          ));
+        }
+      }
+    }
+    // r=2, c=2 -> Pentagon, rotation=60, count=3, isFilled=false
+    const correct = MatrixCellShape(
+      shape: ShapeType.pentagon,
+      rotation: 60.0,
+      count: 3,
+      isFilled: false,
+    );
+
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.pentagon, rotation: 60.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.pentagon, rotation: 30.0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 60.0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 60.0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.pentagon, rotation: 60.0, count: 2, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.pentagon, rotation: 0.0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 30.0, count: 3, isFilled: true),
+    ];
+
+    return _assemblePlausibleQuestion(10, 'Progresión de Lados Poligonales', 'PROGRESSION', grid, correct, distractors, rng);
+  }
+
+  // Q11: Morfología y Giro Intercalado
+  static MatrixQuestion _buildQ11(Random rng) {
+    List<MatrixCellShape?> grid = [];
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        if (r == 2 && c == 2) {
+          grid.add(null);
+        } else {
+          grid.add(MatrixCellShape(
+            shape: ShapeType.diamond,
+            rotation: (r == c ? 45.0 : 0.0),
+            count: c + 1,
+            isFilled: r == 1,
+          ));
+        }
+      }
+    }
+    // r=2, c=2 -> Diamond, rotation=45, count=3, isFilled=false
+    const correct = MatrixCellShape(
+      shape: ShapeType.diamond,
+      rotation: 45.0,
+      count: 3,
+      isFilled: false,
+    );
+
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 0.0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 45.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 45.0, count: 2, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 45.0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 90.0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0.0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 0.0, count: 2, isFilled: true),
+    ];
+
+    return _assemblePlausibleQuestion(11, 'Morfología y Giro Intercalado', 'ROTATION', grid, correct, distractors, rng);
+  }
+
+  // Q12: Cuadrantes Sombreados Orientados (1, 2, 3, 4)
+  static MatrixQuestion _buildQ12(Random rng) {
     List<MatrixCellShape?> grid = [];
     for (int r = 0; r < 3; r++) {
       for (int c = 0; c < 3; c++) {
@@ -401,137 +533,381 @@ class MatrixGenerator {
           grid.add(MatrixCellShape(
             shape: ShapeType.circle,
             rotation: 0,
-            count: 3 - c,
-            isFilled: r == 2,
-            scale: 0.6 + (c * 0.2),
+            count: 1,
+            isFilled: false,
+            quadrant: ((r * 3 + c) % 4) + 1,
           ));
         }
       }
     }
-
-    MatrixCellShape correct = const MatrixCellShape(
+    // r=2, c=2 -> (8 % 4) + 1 = 1 (Top-Right)
+    const correct = MatrixCellShape(
       shape: ShapeType.circle,
       rotation: 0,
       count: 1,
+      isFilled: false,
+      quadrant: 1,
+    );
+
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 1, isFilled: false, quadrant: 2),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 1, isFilled: false, quadrant: 3),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 1, isFilled: false, quadrant: 4),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 1, isFilled: true, quadrant: 1),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0, count: 1, isFilled: false, quadrant: 1),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 2, isFilled: false, quadrant: 1),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 45.0, count: 1, isFilled: false, quadrant: 2),
+    ];
+
+    return _assemblePlausibleQuestion(12, 'Cuadrantes Sombreados Orientados', 'TOPOLOGY', grid, correct, distractors, rng);
+  }
+
+  // Q13: Conteo Decreciente (3 -> 2 -> 1)
+  static MatrixQuestion _buildQ13(Random rng) {
+    const shapes = [ShapeType.star, ShapeType.diamond, ShapeType.triangle];
+    List<MatrixCellShape?> grid = [];
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        if (r == 2 && c == 2) {
+          grid.add(null);
+        } else {
+          grid.add(MatrixCellShape(
+            shape: shapes[r],
+            rotation: 0,
+            count: 3 - c,
+            isFilled: c % 2 == 0,
+          ));
+        }
+      }
+    }
+    // r=2, c=2 -> Triangle, count=1, isFilled=true (2%2==0)
+    const correct = MatrixCellShape(
+      shape: ShapeType.triangle,
+      rotation: 0,
+      count: 1,
+      isFilled: true,
+    );
+
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 0, count: 1, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 0, count: 2, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.star, rotation: 0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 180.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0, count: 1, isFilled: true),
+    ];
+
+    return _assemblePlausibleQuestion(13, 'Conteo Decreciente y Morfología', 'PROGRESSION', grid, correct, distractors, rng);
+  }
+
+  // Q14: Anillos Concéntricos y Densidad (Concentric Circles 1..5)
+  static MatrixQuestion _buildQ14(Random rng) {
+    List<MatrixCellShape?> grid = [];
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        if (r == 2 && c == 2) {
+          grid.add(null);
+        } else {
+          grid.add(MatrixCellShape(
+            shape: ShapeType.concentricCircles,
+            rotation: 0,
+            count: r + c + 1,
+            isFilled: false,
+          ));
+        }
+      }
+    }
+    // r=2, c=2 -> concentricCircles, count=5
+    const correct = MatrixCellShape(
+      shape: ShapeType.concentricCircles,
+      rotation: 0,
+      count: 5,
+      isFilled: false,
+    );
+
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.concentricCircles, rotation: 0, count: 4, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.concentricCircles, rotation: 0, count: 3, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.concentricCircles, rotation: 0, count: 6, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 5, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0, count: 5, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.concentricCircles, rotation: 0, count: 2, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 3, isFilled: false),
+    ];
+
+    return _assemblePlausibleQuestion(14, 'Anillos Concéntricos y Densidad', 'TOPOLOGY', grid, correct, distractors, rng);
+  }
+
+  // Q15: Lógica XOR de Cancelación (Square vs Cross)
+  static MatrixQuestion _buildQ15(Random rng) {
+    List<MatrixCellShape?> grid = [];
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        if (r == 2 && c == 2) {
+          grid.add(null);
+        } else {
+          grid.add(MatrixCellShape(
+            shape: (r + c) % 2 == 0 ? ShapeType.square : ShapeType.cross,
+            rotation: (r * 45.0),
+            count: 1,
+            isFilled: r + c >= 2,
+          ));
+        }
+      }
+    }
+    // r=2, c=2 -> (2+2)%2==0 -> Square, rotation=90, count=1, isFilled=true (4>=2)
+    const correct = MatrixCellShape(
+      shape: ShapeType.square,
+      rotation: 90.0,
+      count: 1,
+      isFilled: true,
+    );
+
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.cross, rotation: 90.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 90.0, count: 1, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 45.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.cross, rotation: 45.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.diamond, rotation: 90.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 90.0, count: 2, isFilled: true),
+    ];
+
+    return _assemblePlausibleQuestion(15, 'Lógica XOR de Cancelación', 'XOR_LOGIC', grid, correct, distractors, rng);
+  }
+
+  // Q16: Malla de Puntos Orientada (Dot Grid Orbit)
+  static MatrixQuestion _buildQ16(Random rng) {
+    List<MatrixCellShape?> grid = [];
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        if (r == 2 && c == 2) {
+          grid.add(null);
+        } else {
+          grid.add(MatrixCellShape(
+            shape: ShapeType.dotGrid,
+            rotation: (c * 90.0),
+            count: r + 1,
+            isFilled: true,
+          ));
+        }
+      }
+    }
+    // r=2, c=2 -> dotGrid, rotation=180, count=3, isFilled=true
+    const correct = MatrixCellShape(
+      shape: ShapeType.dotGrid,
+      rotation: 180.0,
+      count: 3,
+      isFilled: true,
+    );
+
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.dotGrid, rotation: 90.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.dotGrid, rotation: 270.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.dotGrid, rotation: 180.0, count: 2, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.dotGrid, rotation: 0.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 180.0, count: 3, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.dotGrid, rotation: 180.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.cross, rotation: 180.0, count: 3, isFilled: true),
+    ];
+
+    return _assemblePlausibleQuestion(16, 'Malla de Puntos Orientada', 'ANALOGY', grid, correct, distractors, rng);
+  }
+
+  // Q17: Giro Inverso Intercalado (Pentagon)
+  static MatrixQuestion _buildQ17(Random rng) {
+    List<MatrixCellShape?> grid = [];
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        if (r == 2 && c == 2) {
+          grid.add(null);
+        } else {
+          double rot = r % 2 == 0 ? (c * 60.0) : (-c * 60.0);
+          grid.add(MatrixCellShape(
+            shape: ShapeType.pentagon,
+            rotation: rot,
+            count: 1,
+            isFilled: r % 2 == 1,
+          ));
+        }
+      }
+    }
+    // r=2 (even) -> rot = 2*60 = 120°, isFilled=false
+    const correct = MatrixCellShape(
+      shape: ShapeType.pentagon,
+      rotation: 120.0,
+      count: 1,
+      isFilled: false,
+    );
+
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.pentagon, rotation: 120.0, count: 1, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.pentagon, rotation: 60.0, count: 1, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.pentagon, rotation: 180.0, count: 1, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.pentagon, rotation: -120.0, count: 1, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.star, rotation: 120.0, count: 1, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.pentagon, rotation: 0.0, count: 1, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 120.0, count: 1, isFilled: false),
+    ];
+
+    return _assemblePlausibleQuestion(17, 'Giro Inverso Intercalado', 'ROTATION', grid, correct, distractors, rng);
+  }
+
+  // Q18: Escala y Matiz Combinado (Triangle)
+  static MatrixQuestion _buildQ18(Random rng) {
+    List<MatrixCellShape?> grid = [];
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        if (r == 2 && c == 2) {
+          grid.add(null);
+        } else {
+          grid.add(MatrixCellShape(
+            shape: ShapeType.triangle,
+            rotation: 0,
+            count: 1,
+            isFilled: r == c,
+            scale: 0.5 + (r * 0.2) + (c * 0.1),
+          ));
+        }
+      }
+    }
+    // r=2, c=2 -> Triangle, scale=1.1, isFilled=true (2==2)
+    const correct = MatrixCellShape(
+      shape: ShapeType.triangle,
+      rotation: 0,
+      count: 1,
+      isFilled: true,
+      scale: 1.1,
+    );
+
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 0, count: 1, isFilled: false, scale: 1.1),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 0, count: 1, isFilled: true, scale: 0.7),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 0, count: 1, isFilled: true, scale: 0.5),
+      const MatrixCellShape(shape: ShapeType.square, rotation: 0, count: 1, isFilled: true, scale: 1.1),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 180.0, count: 1, isFilled: true, scale: 1.1),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 0, count: 1, isFilled: true, scale: 1.1),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 0, count: 2, isFilled: true, scale: 1.1),
+    ];
+
+    return _assemblePlausibleQuestion(18, 'Escala y Matiz Combinado', 'TOPOLOGY', grid, correct, distractors, rng);
+  }
+
+  // Q19: Simetría Diagonal Matricial (Star vs Circle)
+  static MatrixQuestion _buildQ19(Random rng) {
+    List<MatrixCellShape?> grid = [];
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        if (r == 2 && c == 2) {
+          grid.add(null);
+        } else {
+          grid.add(MatrixCellShape(
+            shape: r == c ? ShapeType.star : ShapeType.circle,
+            rotation: (r + c) * 30.0,
+            count: (r == c ? 2 : 1),
+            isFilled: r + c == 2,
+          ));
+        }
+      }
+    }
+    // r=2, c=2 -> Star, rotation=120, count=2, isFilled=false (2+2!=2)
+    const correct = MatrixCellShape(
+      shape: ShapeType.star,
+      rotation: 120.0,
+      count: 2,
+      isFilled: false,
+    );
+
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.star, rotation: 120.0, count: 2, isFilled: true),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 120.0, count: 2, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.star, rotation: 90.0, count: 2, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.star, rotation: 120.0, count: 1, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.cross, rotation: 120.0, count: 2, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.star, rotation: 150.0, count: 2, isFilled: false),
+      const MatrixCellShape(shape: ShapeType.circle, rotation: 90.0, count: 1, isFilled: true),
+    ];
+
+    return _assemblePlausibleQuestion(19, 'Simetría Diagonal Matricial', 'ANALOGY', grid, correct, distractors, rng);
+  }
+
+  // Q20: Matriz Integrada de Alta Dificultad (Tri-factor: Arrow)
+  static MatrixQuestion _buildQ20(Random rng) {
+    List<MatrixCellShape?> grid = [];
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++) {
+        if (r == 2 && c == 2) {
+          grid.add(null);
+        } else {
+          grid.add(MatrixCellShape(
+            shape: ShapeType.arrow,
+            rotation: ((r * 45.0) + (c * 45.0)),
+            count: c + 1,
+            isFilled: r % 2 == 0,
+            scale: 0.7 + (r * 0.15),
+          ));
+        }
+      }
+    }
+    // r=2, c=2 -> Arrow, rotation=(90+90)=180, count=3, isFilled=true (2%2==0), scale=1.0
+    const correct = MatrixCellShape(
+      shape: ShapeType.arrow,
+      rotation: 180.0,
+      count: 3,
       isFilled: true,
       scale: 1.0,
     );
 
-    List<MatrixCellShape> options = _generateDistractors(correct, rng);
-    int correctIdx = rng.nextInt(8);
-    options[correctIdx] = correct;
+    List<MatrixCellShape> distractors = [
+      const MatrixCellShape(shape: ShapeType.arrow, rotation: 180.0, count: 3, isFilled: false, scale: 1.0),
+      const MatrixCellShape(shape: ShapeType.arrow, rotation: 135.0, count: 3, isFilled: true, scale: 1.0),
+      const MatrixCellShape(shape: ShapeType.arrow, rotation: 225.0, count: 3, isFilled: true, scale: 1.0),
+      const MatrixCellShape(shape: ShapeType.arrow, rotation: 180.0, count: 2, isFilled: true, scale: 1.0),
+      const MatrixCellShape(shape: ShapeType.arrow, rotation: 180.0, count: 3, isFilled: true, scale: 0.7),
+      const MatrixCellShape(shape: ShapeType.triangle, rotation: 180.0, count: 3, isFilled: true, scale: 1.0),
+      const MatrixCellShape(shape: ShapeType.arrow, rotation: 90.0, count: 3, isFilled: true, scale: 1.0),
+    ];
 
-    return MatrixQuestion(
-      id: id,
-      title: 'Solapamiento Topológico',
-      category: 'TOPOLOGY',
-      grid: grid,
-      options: options,
-      correctOptionIndex: correctIdx,
-    );
+    return _assemblePlausibleQuestion(20, 'Matriz Integrada de Alta Dificultad', 'ADVANCED', grid, correct, distractors, rng);
   }
 
-  static MatrixQuestion _buildShapeAnalogyQuestion(int id, Random rng) {
-    const shapes = [ShapeType.square, ShapeType.triangle, ShapeType.diamond];
-    List<MatrixCellShape?> grid = [];
-    for (int r = 0; r < 3; r++) {
-      for (int c = 0; c < 3; c++) {
-        if (r == 2 && c == 2) {
-          grid.add(null);
-        } else {
-          grid.add(MatrixCellShape(
-            shape: shapes[c],
-            rotation: (r * 90.0),
-            count: r + 1,
-            isFilled: c == 1,
-          ));
-        }
+  // Ensamblador que ubica la solución correcta y mezcla las 7 opciones con una semilla stochastica limpia
+  static MatrixQuestion _assemblePlausibleQuestion(
+    int id,
+    String title,
+    String category,
+    List<MatrixCellShape?> grid,
+    MatrixCellShape correct,
+    List<MatrixCellShape> distractors,
+    Random rng,
+  ) {
+    List<MatrixCellShape> options = List.from(distractors.take(7));
+
+    // Si por casualidad alguna distractora es identica a correct, modificarla
+    for (int i = 0; i < options.length; i++) {
+      if (options[i] == correct) {
+        options[i] = MatrixCellShape(
+          shape: correct.shape,
+          rotation: (correct.rotation + 45) % 360,
+          count: (correct.count % 3) + 1,
+          isFilled: !correct.isFilled,
+          scale: correct.scale,
+          quadrant: correct.quadrant,
+        );
       }
     }
 
-    MatrixCellShape correct = const MatrixCellShape(
-      shape: ShapeType.diamond,
-      rotation: 180.0,
-      count: 3,
-      isFilled: false,
-    );
-
-    List<MatrixCellShape> options = _generateDistractors(correct, rng);
     int correctIdx = rng.nextInt(8);
-    options[correctIdx] = correct;
+    options.insert(correctIdx, correct);
 
     return MatrixQuestion(
       id: id,
-      title: 'Analogía de Formas Vectoriales',
-      category: 'ANALOGY',
+      title: title,
+      category: category,
       grid: grid,
       options: options,
       correctOptionIndex: correctIdx,
     );
-  }
-
-  static MatrixQuestion _buildProceduralQuestion(int id, Random rng) {
-    ShapeType targetShape = ShapeType.values[id % ShapeType.values.length];
-    List<MatrixCellShape?> grid = [];
-
-    for (int r = 0; r < 3; r++) {
-      for (int c = 0; c < 3; c++) {
-        if (r == 2 && c == 2) {
-          grid.add(null);
-        } else {
-          grid.add(MatrixCellShape(
-            shape: targetShape,
-            rotation: ((r + c * 2) * 45.0) % 360,
-            count: ((r * 2 + c) % 3) + 1,
-            isFilled: (r + c) % 2 == 0,
-            scale: 0.7 + ((r + c) * 0.1),
-          ));
-        }
-      }
-    }
-
-    MatrixCellShape correct = MatrixCellShape(
-      shape: targetShape,
-      rotation: ((2 + 2 * 2) * 45.0) % 360,
-      count: ((2 * 2 + 2) % 3) + 1,
-      isFilled: (2 + 2) % 2 == 0,
-      scale: 0.7 + (4 * 0.1),
-    );
-
-    List<MatrixCellShape> options = _generateDistractors(correct, rng);
-    int correctIdx = rng.nextInt(8);
-    options[correctIdx] = correct;
-
-    return MatrixQuestion(
-      id: id,
-      title: 'Patrón Avanzado Nivel ${id - 10}',
-      category: 'ADVANCED',
-      grid: grid,
-      options: options,
-      correctOptionIndex: correctIdx,
-    );
-  }
-
-  static List<MatrixCellShape> _generateDistractors(
-      MatrixCellShape correct, Random rng) {
-    List<MatrixCellShape> list = [];
-    for (int i = 0; i < 8; i++) {
-      ShapeType s = (i % 2 == 0)
-          ? correct.shape
-          : ShapeType.values[rng.nextInt(ShapeType.values.length)];
-      double rot = (correct.rotation + (i + 1) * 45) % 360;
-      int cnt = (correct.count + i) % 3 + 1;
-      bool fill = i % 3 != 0 ? !correct.isFilled : correct.isFilled;
-      double sc = (correct.scale + (i * 0.1)) % 0.6 + 0.6;
-
-      list.add(MatrixCellShape(
-        shape: s,
-        rotation: rot,
-        count: cnt,
-        isFilled: fill,
-        scale: sc,
-      ));
-    }
-    return list;
   }
 }

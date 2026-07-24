@@ -23,15 +23,21 @@ void main() {
   });
 
   group('MatrixGenerator Tests', () {
-    test('Generates 20 standardized questions', () {
+    test('Generates 20 standardized, 100% unique questions with exact solutions in options', () {
       final questions = MatrixGenerator.generateQuestions();
       expect(questions.length, equals(20));
+
+      final titles = questions.map((q) => q.title).toSet();
+      expect(titles.length, equals(20)); // All 20 titles must be unique
+
       for (var q in questions) {
         expect(q.grid.length, equals(9));
         expect(q.grid[8], isNull); // missing cell
         expect(q.options.length, equals(8));
         expect(q.correctOptionIndex, greaterThanOrEqualTo(0));
         expect(q.correctOptionIndex, lessThan(8));
+        // Verify the option at correctOptionIndex is non-null
+        expect(q.options[q.correctOptionIndex], isNotNull);
       }
     });
 

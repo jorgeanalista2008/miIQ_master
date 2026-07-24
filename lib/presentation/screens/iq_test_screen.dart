@@ -26,11 +26,10 @@ class IQTestScreen extends StatefulWidget {
 class _IQTestScreenState extends State<IQTestScreen> {
   late List<MatrixQuestion> questions;
   int currentIdx = 0;
-  Map<int, int> selectedAnswers = {}; // questionId -> chosenOptionIdx
+  Map<int, int> selectedAnswers = {};
 
   int secondsElapsed = 0;
   Timer? testTimer;
-  bool isFinished = false;
 
   @override
   void initState() {
@@ -73,20 +72,23 @@ class _IQTestScreenState extends State<IQTestScreen> {
     );
 
     if (mounted) {
+      final theme = Theme.of(context);
+      final primaryAccent = theme.colorScheme.primary;
+
       showDialog(
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          backgroundColor: AppTheme.surface,
+          backgroundColor: theme.cardTheme.color,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Center(
             child: Column(
               children: [
-                const Icon(Icons.workspace_premium, size: 56, color: AppTheme.primaryCyan),
+                Icon(Icons.workspace_premium, size: 56, color: primaryAccent),
                 const SizedBox(height: 8),
                 Text(
                   widget.isBaseline ? '¡Test Base Completado!' : '¡Re-evaluación Completada!',
-                  style: const TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: theme.textTheme.bodyLarge?.color, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -97,21 +99,21 @@ class _IQTestScreenState extends State<IQTestScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryCyan.withOpacity(0.15),
+                  color: primaryAccent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.primaryCyan),
+                  border: Border.all(color: primaryAccent),
                 ),
                 child: Column(
                   children: [
-                    const Text('PUNTAJE IQ ESTIMADO',
-                        style: TextStyle(color: AppTheme.primaryCyan, fontSize: 12, letterSpacing: 1.2)),
+                    Text('PUNTAJE IQ ESTIMADO',
+                        style: TextStyle(color: primaryAccent, fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
                     Text(
                       '${result.iqScore}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 48,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
+                        color: theme.textTheme.bodyLarge?.color,
                       ),
                     ),
                     Text(
@@ -125,23 +127,23 @@ class _IQTestScreenState extends State<IQTestScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _statItem('Aciertos', '$rawScore / ${questions.length}'),
-                  _statItem('Tiempo', '${secondsElapsed ~/ 60}m ${secondsElapsed % 60}s'),
+                  _statItem('Aciertos', '$rawScore / ${questions.length}', theme),
+                  _statItem('Tiempo', '${secondsElapsed ~/ 60}m ${secondsElapsed % 60}s', theme),
                 ],
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Tus datos y puntajes han sido persistidos de forma segura en SQLite.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 12),
               ),
             ],
           ),
           actions: [
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryCyan,
-                foregroundColor: AppTheme.background,
+                backgroundColor: primaryAccent,
+                foregroundColor: Colors.white,
                 minimumSize: const Size(double.infinity, 44),
               ),
               onPressed: () {
@@ -159,12 +161,12 @@ class _IQTestScreenState extends State<IQTestScreen> {
     }
   }
 
-  Widget _statItem(String label, String value) {
+  Widget _statItem(String label, String value, ThemeData theme) {
     return Column(
       children: [
-        Text(label, style: const TextStyle(color: AppTheme.textMuted, fontSize: 12)),
+        Text(label, style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 12)),
         const SizedBox(height: 2),
-        Text(value, style: const TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(value, style: TextStyle(color: theme.textTheme.bodyLarge?.color, fontWeight: FontWeight.bold, fontSize: 16)),
       ],
     );
   }
@@ -177,12 +179,17 @@ class _IQTestScreenState extends State<IQTestScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primaryAccent = theme.colorScheme.primary;
     final currentQ = questions[currentIdx];
     final selectedOpt = selectedAnswers[currentQ.id];
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isBaseline ? 'Test Base de IQ (WAIS/Raven)' : 'Re-evaluación de IQ'),
+        title: Text(
+          widget.isBaseline ? 'Test Base de IQ' : 'Re-evaluación IQ',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        ),
         actions: [
           Center(
             child: Padding(
@@ -208,8 +215,8 @@ class _IQTestScreenState extends State<IQTestScreen> {
             children: [
               LinearProgressIndicator(
                 value: (currentIdx + 1) / questions.length,
-                backgroundColor: AppTheme.surfaceLight,
-                valueColor: const AlwaysStoppedAnimation(AppTheme.primaryCyan),
+                backgroundColor: theme.cardTheme.color?.withValues(alpha: 0.5),
+                valueColor: AlwaysStoppedAnimation(primaryAccent),
               ),
               const SizedBox(height: 8),
               Row(
@@ -217,17 +224,18 @@ class _IQTestScreenState extends State<IQTestScreen> {
                 children: [
                   Text(
                     'Pregunta ${currentIdx + 1} de ${questions.length}',
-                    style: const TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontWeight: FontWeight.bold),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppTheme.surfaceLight,
+                      color: primaryAccent.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: primaryAccent.withValues(alpha: 0.4)),
                     ),
                     child: Text(
                       currentQ.category,
-                      style: const TextStyle(color: AppTheme.primaryCyan, fontSize: 11),
+                      style: TextStyle(color: primaryAccent, fontSize: 11, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
@@ -257,9 +265,9 @@ class _IQTestScreenState extends State<IQTestScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Selecciona la figura que completa la matriz:',
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 13),
               ),
               const SizedBox(height: 8),
               // Options 8 Choice Grid
@@ -295,8 +303,8 @@ class _IQTestScreenState extends State<IQTestScreen> {
                   if (currentIdx < questions.length - 1)
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryCyan,
-                        foregroundColor: AppTheme.background,
+                        backgroundColor: primaryAccent,
+                        foregroundColor: Colors.white,
                       ),
                       onPressed: () => setState(() => currentIdx++),
                       child: const Text('Siguiente'),

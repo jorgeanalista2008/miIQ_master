@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/haptics_helper.dart';
 import '../../logic/app_provider.dart';
 import 'iq_test_screen.dart';
@@ -33,7 +32,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await provider.registerUser(name: name, age: age, gender: _selectedGender);
 
     if (mounted) {
-      // Launch mandatory Baseline IQ test
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -45,6 +43,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primaryAccent = theme.colorScheme.primary;
+
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -57,22 +58,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.psychology,
                       size: 72,
-                      color: AppTheme.primaryCyan,
+                      color: primaryAccent,
                     ),
                     const SizedBox(height: 16),
                     Text(
                       'NeuraPeak - Rendimiento Cognitivo',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.displayMedium,
+                      style: theme.textTheme.displayMedium,
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Medición y Optimización Neuropsicológica Offline (SQLite Local)',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium,
+                      style: theme.textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 36),
                     Card(
@@ -81,22 +82,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Perfil del Usuario',
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryCyan,
+                                color: primaryAccent,
                               ),
                             ),
                             const SizedBox(height: 16),
                             TextFormField(
                               controller: _nameController,
-                              style: const TextStyle(color: AppTheme.textPrimary),
-                              decoration: const InputDecoration(
+                              style: theme.textTheme.bodyLarge,
+                              decoration: InputDecoration(
                                 labelText: 'Nombre o Alias',
-                                prefixIcon: Icon(Icons.person, color: AppTheme.primaryCyan),
-                                border: OutlineInputBorder(),
+                                prefixIcon: Icon(Icons.person, color: primaryAccent),
+                                border: const OutlineInputBorder(),
                               ),
                               validator: (val) {
                                 if (val == null || val.trim().isEmpty) {
@@ -109,11 +110,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             TextFormField(
                               controller: _ageController,
                               keyboardType: TextInputType.number,
-                              style: const TextStyle(color: AppTheme.textPrimary),
-                              decoration: const InputDecoration(
+                              style: theme.textTheme.bodyLarge,
+                              decoration: InputDecoration(
                                 labelText: 'Edad (Para ajuste de Puntaje Z)',
-                                prefixIcon: Icon(Icons.cake, color: AppTheme.primaryCyan),
-                                border: OutlineInputBorder(),
+                                prefixIcon: Icon(Icons.cake, color: primaryAccent),
+                                border: const OutlineInputBorder(),
                               ),
                               validator: (val) {
                                 if (val == null || val.trim().isEmpty) {
@@ -128,13 +129,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             ),
                             const SizedBox(height: 16),
                             DropdownButtonFormField<String>(
-                              value: _selectedGender,
-                              dropdownColor: AppTheme.surfaceLight,
-                              style: const TextStyle(color: AppTheme.textPrimary),
-                              decoration: const InputDecoration(
+                              initialValue: _selectedGender,
+                              dropdownColor: theme.cardTheme.color,
+                              style: theme.textTheme.bodyLarge,
+                              decoration: InputDecoration(
                                 labelText: 'Sexo (Biológico para normas)',
-                                prefixIcon: Icon(Icons.people, color: AppTheme.primaryCyan),
-                                border: OutlineInputBorder(),
+                                prefixIcon: Icon(Icons.people, color: primaryAccent),
+                                border: const OutlineInputBorder(),
                               ),
                               items: const [
                                 DropdownMenuItem(value: 'M', child: Text('Masculino')),
@@ -152,8 +153,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     const SizedBox(height: 24),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryCyan,
-                        foregroundColor: AppTheme.background,
+                        backgroundColor: primaryAccent,
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -161,7 +162,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                       onPressed: _isSubmitting ? null : _submitOnboarding,
                       child: _isSubmitting
-                          ? const CircularProgressIndicator()
+                          ? const CircularProgressIndicator(color: Colors.white)
                           : const Text(
                               'Comenzar Test Base de IQ Obligatorio',
                               style: TextStyle(

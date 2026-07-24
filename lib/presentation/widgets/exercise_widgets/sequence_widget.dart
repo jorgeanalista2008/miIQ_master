@@ -47,13 +47,11 @@ class _SequenceWidgetState extends State<SequenceWidget> {
     int target = 0;
 
     if (type == 0) {
-      // Arithmetic (+ step)
       for (int i = 0; i < 4; i++) {
         seq.add(start + i * step);
       }
       target = start + 4 * step;
     } else if (type == 1) {
-      // Geometric (* 2 or * 3)
       int mult = rng.nextBool() ? 2 : 3;
       int cur = start;
       for (int i = 0; i < 4; i++) {
@@ -62,7 +60,6 @@ class _SequenceWidgetState extends State<SequenceWidget> {
       }
       target = cur;
     } else {
-      // Fibonacci style (+ prev)
       int a = start;
       int b = start + step;
       seq.add(a);
@@ -113,12 +110,15 @@ class _SequenceWidgetState extends State<SequenceWidget> {
       durationMinutes: 4,
     );
 
+    final theme = Theme.of(context);
+    final primaryAccent = theme.colorScheme.primary;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.surface,
-        title: const Text('¡Sesión de Secuencias Completada!',
-            style: TextStyle(color: AppTheme.primaryCyan)),
+        backgroundColor: theme.cardTheme.color,
+        title: Text('¡Sesión de Secuencias Completada!',
+            style: TextStyle(color: primaryAccent, fontWeight: FontWeight.bold)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,14 +126,14 @@ class _SequenceWidgetState extends State<SequenceWidget> {
             Text('Velocidad de Procesamiento: $score Pts',
                 style: const TextStyle(color: AppTheme.accentGreen, fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            const Text('Registrado exitosamente en SQLite.',
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+            Text('Registrado exitosamente en SQLite.',
+                style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 12)),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Continuar', style: TextStyle(color: AppTheme.primaryCyan)),
+            child: Text('Continuar', style: TextStyle(color: primaryAccent, fontWeight: FontWeight.bold)),
           )
         ],
       ),
@@ -142,6 +142,14 @@ class _SequenceWidgetState extends State<SequenceWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryAccent = theme.colorScheme.primary;
+    final textPrimaryColor = theme.textTheme.bodyLarge?.color ?? Colors.black;
+    final textSecondaryColor = theme.textTheme.bodyMedium?.color ?? Colors.grey;
+
+    final seqBg = isDark ? AppTheme.darkSurfaceLight : const Color(0xFFE2E8F0);
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -151,29 +159,29 @@ class _SequenceWidgetState extends State<SequenceWidget> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.flash_on, color: AppTheme.accentOrange),
-                    SizedBox(width: 8),
+                    const Icon(Icons.flash_on, color: AppTheme.accentOrange),
+                    const SizedBox(width: 8),
                     Text(
                       'Secuencias Lógicas',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
+                        color: textPrimaryColor,
                       ),
                     ),
                   ],
                 ),
                 if (isRunning)
                   Text('Ronda $round / $maxRounds',
-                      style: const TextStyle(color: AppTheme.textSecondary)),
+                      style: TextStyle(color: textSecondaryColor, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Encuentra el número faltante que completa el patrón numérico lógico.',
-              style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+              style: TextStyle(color: textSecondaryColor, fontSize: 13),
             ),
             const SizedBox(height: 16),
             if (!isRunning)
@@ -194,33 +202,33 @@ class _SequenceWidgetState extends State<SequenceWidget> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
                 decoration: BoxDecoration(
-                  color: AppTheme.surfaceLight,
+                  color: seqBg,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    ...sequenceNumbers.map((num) => Text(
-                          '$num',
-                          style: const TextStyle(
+                    ...sequenceNumbers.map((numberItem) => Text(
+                          '$numberItem',
+                          style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.textPrimary,
+                            color: textPrimaryColor,
                           ),
                         )),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryCyan.withOpacity(0.2),
+                        color: primaryAccent.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppTheme.primaryCyan),
+                        border: Border.all(color: primaryAccent),
                       ),
-                      child: const Text(
+                      child: Text(
                         '?',
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryCyan,
+                          color: primaryAccent,
                         ),
                       ),
                     ),
@@ -238,8 +246,8 @@ class _SequenceWidgetState extends State<SequenceWidget> {
                 children: options.map((opt) {
                   return ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.surfaceLight,
-                      side: const BorderSide(color: AppTheme.primaryCyan),
+                      backgroundColor: seqBg,
+                      side: BorderSide(color: primaryAccent, width: 1.5),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -247,10 +255,10 @@ class _SequenceWidgetState extends State<SequenceWidget> {
                     onPressed: () => answer(opt),
                     child: Text(
                       '$opt',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryCyan,
+                        color: primaryAccent,
                       ),
                     ),
                   );

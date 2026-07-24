@@ -17,30 +17,46 @@ class MatrixCellWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    final cardBg = isSelected
+        ? theme.colorScheme.primary.withOpacity(0.2)
+        : (isDark ? AppTheme.surfaceLight : Colors.white);
+
+    final borderColor = isSelected
+        ? theme.colorScheme.primary
+        : (isDark
+            ? AppTheme.surfaceLight.withOpacity(0.8)
+            : Colors.grey.withOpacity(0.3));
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          color: isSelected
-              ? AppTheme.primaryCyan.withOpacity(0.2)
-              : AppTheme.surfaceLight,
+          color: cardBg,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected
-                ? AppTheme.primaryCyan
-                : AppTheme.surfaceLight.withOpacity(0.8),
+            color: borderColor,
             width: isSelected ? 2.5 : 1,
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: AppTheme.primaryCyan.withOpacity(0.3),
+                    color: theme.colorScheme.primary.withOpacity(0.3),
                     blurRadius: 10,
                     spreadRadius: 1,
                   )
                 ]
-              : null,
+              : [
+                  if (!isDark)
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    )
+                ],
         ),
         padding: const EdgeInsets.all(8),
         child: cellShape == null
@@ -66,7 +82,11 @@ class MatrixCellWidget extends StatelessWidget {
                 ),
               )
             : CustomPaint(
-                painter: MatrixShapePainter(cellShape: cellShape!),
+                painter: MatrixShapePainter(
+                  cellShape: cellShape!,
+                  primaryColor: theme.colorScheme.primary,
+                  secondaryColor: theme.colorScheme.secondary,
+                ),
                 child: const SizedBox.expand(),
               ),
       ),
@@ -76,8 +96,14 @@ class MatrixCellWidget extends StatelessWidget {
 
 class MatrixShapePainter extends CustomPainter {
   final MatrixCellShape cellShape;
+  final Color primaryColor;
+  final Color secondaryColor;
 
-  MatrixShapePainter({required this.cellShape});
+  MatrixShapePainter({
+    required this.cellShape,
+    required this.primaryColor,
+    required this.secondaryColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -85,12 +111,12 @@ class MatrixShapePainter extends CustomPainter {
     final baseRadius = (min(size.width, size.height) / 2.8) * cellShape.scale;
 
     final fillPaint = Paint()
-      ..color = cellShape.isFilled ? AppTheme.primaryCyan : AppTheme.secondaryPurple
+      ..color = cellShape.isFilled ? primaryColor : secondaryColor
       ..style = cellShape.isFilled ? PaintingStyle.fill : PaintingStyle.stroke
       ..strokeWidth = 2.5;
 
     final outlinePaint = Paint()
-      ..color = AppTheme.primaryCyan
+      ..color = primaryColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
 
@@ -155,15 +181,96 @@ class MatrixShapePainter extends CustomPainter {
         }
         path.close();
         break;
+      case ShapeType.pentagon:
+        for (int i = 0; i < 5; i++) {
+          double angle = (i * 2 * pi / 5) - pi / 2;
+          double x = baseRadius * cos(angle);
+          double y = baseRadius * sin(angle);
+          if (i == 0) {
+            path.moveTo(x, y);
+          } else {
+            path.lineTo(x, y);
+          }
+        }
+        path.close();
+        break;
+      case ShapeType.arrow:
+        final w = baseRadius * 0.4;
+        final h = baseRadius;
+        path.moveTo(0, -h);
+        path.lineTo(h * 0.8, -h * 0.2);
+        path.lineTo(w, -h * 0.2);
+        path.lineTo(w, h);
+        path.lineTo(-w, h);
+        path.lineTo(-w, -h * 0.2);
+        path.lineTo(-h * 0.8, -h * 0.2);
+        path.close();
+        break;
+      case ShapeType.dotGrid:
+        canvas.drawRect(
+          Rect.fromCircle(center: Offset.zero, radius: baseRadius),
+          outlinePaint,
+        );
+        for (int row = -1; row <= 1; row++) {
+          for (int col = -1; col <= 1; col++) {
+            canvas.drawCircle(
+              Offset(col * baseRadius * 0.5, row * baseRadius * 0.5),
+              2.5,
+              dotPaint,
+            );
+          }
+        }
+        break;
+      case ShapeType.concentricCircles:
+        for (int i = 1; i <= cellShape.count; i++) {
+          canvas.drawCircle(
+            Offset.zero,
+            (baseRadius / cellShape.count) * i,
+            outlinePaint,
+          );
+        }
+        break;
     }
 
-    canvas.drawPath(path, fillPaint);
-    if (cellShape.isFilled) {
-      canvas.drawPath(path, outlinePaint);
+    if (cellShape.shape != ShapeType.dotGrid && cellShape.shape != ShapeType.concentricCircles) {
+      canvas.drawPath(path, fillPaint);
+      if (cellShape.isFilled) {
+        canvas.drawPath(path, outlinePaint);
+      }
+    }
+
+    // Render quadrant shading if specified
+    if (cellShape.quadrant > 0) {
+      final quadPath = Path();
+      final r = baseRadius;
+      switch (cellShape.quadrant) {
+        case 1: // Top-Right
+          quadPath.moveTo(0, 0);
+          quadPath.lineTo(r, 0);
+          quadPath.arcToPoint(Offset(0, -r), radius: Radius.circular(r));
+          break;
+        case 2: // Top-Left
+          quadPath.moveTo(0, 0);
+          quadPath.lineTo(0, -r);
+          quadPath.arcToPoint(Offset(-r, 0), radius: Radius.circular(r));
+          break;
+        case 3: // Bottom-Left
+          quadPath.moveTo(0, 0);
+          quadPath.lineTo(-r, 0);
+          quadPath.arcToPoint(Offset(0, r), radius: Radius.circular(r));
+          break;
+        case 4: // Bottom-Right
+          quadPath.moveTo(0, 0);
+          quadPath.lineTo(0, r);
+          quadPath.arcToPoint(Offset(r, 0), radius: Radius.circular(r));
+          break;
+      }
+      quadPath.close();
+      canvas.drawPath(quadPath, fillPaint);
     }
 
     // Draw inner count dots if count > 1
-    if (cellShape.count > 1) {
+    if (cellShape.count > 1 && cellShape.shape != ShapeType.concentricCircles) {
       final double spacing = baseRadius * 0.4;
       for (int i = 0; i < cellShape.count; i++) {
         double offsetX = (i - (cellShape.count - 1) / 2) * spacing;
@@ -176,6 +283,8 @@ class MatrixShapePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant MatrixShapePainter oldDelegate) {
-    return oldDelegate.cellShape != cellShape;
+    return oldDelegate.cellShape != cellShape ||
+        oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.secondaryColor != secondaryColor;
   }
 }

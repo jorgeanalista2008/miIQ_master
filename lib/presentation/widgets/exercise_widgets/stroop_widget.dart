@@ -86,27 +86,30 @@ class _StroopWidgetState extends State<StroopWidget> {
       durationMinutes: 3,
     );
 
+    final theme = Theme.of(context);
+    final primaryAccent = theme.colorScheme.primary;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.surface,
+        backgroundColor: theme.cardTheme.color,
         title: const Text('¡Test de Stroop Finalizado!',
-            style: TextStyle(color: AppTheme.accentGreen)),
+            style: TextStyle(color: AppTheme.accentGreen, fontWeight: FontWeight.bold)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Puntaje Obtenido: $score Pts',
-                style: const TextStyle(color: AppTheme.textPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: theme.textTheme.bodyLarge?.color, fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            const Text('Flexibilidad e inhibición de respuesta registradas.',
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
+            Text('Flexibilidad e inhibición de respuesta registradas.',
+                style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 13)),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Aceptar', style: TextStyle(color: AppTheme.primaryCyan)),
+            child: Text('Aceptar', style: TextStyle(color: primaryAccent, fontWeight: FontWeight.bold)),
           )
         ],
       ),
@@ -121,6 +124,14 @@ class _StroopWidgetState extends State<StroopWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final secondaryAccent = theme.colorScheme.secondary;
+    final textPrimaryColor = theme.textTheme.bodyLarge?.color ?? Colors.black;
+    final textSecondaryColor = theme.textTheme.bodyMedium?.color ?? Colors.grey;
+
+    final wordContainerBg = isDark ? AppTheme.darkSurfaceLight : const Color(0xFFE2E8F0);
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -130,16 +141,16 @@ class _StroopWidgetState extends State<StroopWidget> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.style, color: AppTheme.secondaryPurple),
-                    SizedBox(width: 8),
+                    Icon(Icons.style, color: secondaryAccent),
+                    const SizedBox(width: 8),
                     Text(
                       'Flexibilidad Mental (Stroop)',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
+                        color: textPrimaryColor,
                       ),
                     ),
                   ],
@@ -156,16 +167,16 @@ class _StroopWidgetState extends State<StroopWidget> {
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Selecciona el COLOR DE LA TINTA en la que está escrita la palabra (ignora el texto).',
-              style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+              style: TextStyle(color: textSecondaryColor, fontSize: 13),
             ),
             const SizedBox(height: 20),
             if (!isRunning)
               Center(
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.secondaryPurple,
+                    backgroundColor: secondaryAccent,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   ),
@@ -179,7 +190,7 @@ class _StroopWidgetState extends State<StroopWidget> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 32),
                 decoration: BoxDecoration(
-                  color: AppTheme.surfaceLight,
+                  color: wordContainerBg,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Center(

@@ -14,7 +14,7 @@ class DualNBackWidget extends StatefulWidget {
 }
 
 class _DualNBackWidgetState extends State<DualNBackWidget> {
-  int nLevel = 2; // N=2 back default
+  int nLevel = 2;
   int currentTrial = 0;
   final int totalTrials = 15;
   bool isPlaying = false;
@@ -57,7 +57,6 @@ class _DualNBackWidgetState extends State<DualNBackWidget> {
     int newPos = rng.nextInt(9);
     String newLetter = letters[rng.nextInt(letters.length)];
 
-    // Inject matching stimulus with 30% probability if history >= N
     if (positionHistory.length >= nLevel && rng.nextDouble() < 0.35) {
       newPos = positionHistory[positionHistory.length - nLevel];
     }
@@ -122,30 +121,33 @@ class _DualNBackWidgetState extends State<DualNBackWidget> {
       durationMinutes: 5,
     );
 
+    final theme = Theme.of(context);
+    final primaryAccent = theme.colorScheme.primary;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.surface,
-        title: const Text('¡Sesión Dual N-Back Completada!',
-            style: TextStyle(color: AppTheme.primaryCyan)),
+        backgroundColor: theme.cardTheme.color,
+        title: Text('¡Sesión Dual N-Back Completada!',
+            style: TextStyle(color: primaryAccent, fontWeight: FontWeight.bold)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Nivel N: $nLevel-Back',
-                style: const TextStyle(color: AppTheme.textPrimary)),
+                style: TextStyle(color: theme.textTheme.bodyLarge?.color)),
             const SizedBox(height: 8),
             Text('Puntuación Total: $scorePoints Pts',
                 style: const TextStyle(color: AppTheme.accentGreen, fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            const Text('Actividad guardada en SQLite.',
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+            Text('Actividad guardada en SQLite.',
+                style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 12)),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Continuar', style: TextStyle(color: AppTheme.primaryCyan)),
+            child: Text('Continuar', style: TextStyle(color: primaryAccent, fontWeight: FontWeight.bold)),
           )
         ],
       ),
@@ -160,6 +162,15 @@ class _DualNBackWidgetState extends State<DualNBackWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryAccent = theme.colorScheme.primary;
+    final secondaryAccent = theme.colorScheme.secondary;
+    final textPrimaryColor = theme.textTheme.bodyLarge?.color ?? Colors.black;
+    final textSecondaryColor = theme.textTheme.bodyMedium?.color ?? Colors.grey;
+
+    final cellBgInactive = isDark ? AppTheme.darkSurfaceLight : const Color(0xFFE2E8F0);
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -169,24 +180,24 @@ class _DualNBackWidgetState extends State<DualNBackWidget> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.psychology, color: AppTheme.primaryCyan),
-                    SizedBox(width: 8),
+                    Icon(Icons.psychology, color: primaryAccent),
+                    const SizedBox(width: 8),
                     Text(
                       'Dual N-Back',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
+                        color: textPrimaryColor,
                       ),
                     ),
                   ],
                 ),
                 DropdownButton<int>(
                   value: nLevel,
-                  dropdownColor: AppTheme.surfaceLight,
-                  style: const TextStyle(color: AppTheme.primaryCyan),
+                  dropdownColor: theme.cardTheme.color,
+                  style: TextStyle(color: primaryAccent, fontWeight: FontWeight.bold),
                   items: const [
                     DropdownMenuItem(value: 1, child: Text('N = 1')),
                     DropdownMenuItem(value: 2, child: Text('N = 2')),
@@ -203,15 +214,15 @@ class _DualNBackWidgetState extends State<DualNBackWidget> {
             const SizedBox(height: 8),
             Text(
               'Identifica si la posición o la letra coincide con la de hace $nLevel pasos.',
-              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+              style: TextStyle(color: textSecondaryColor, fontSize: 13),
             ),
             const SizedBox(height: 16),
             if (!isPlaying)
               Center(
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryCyan,
-                    foregroundColor: AppTheme.background,
+                    backgroundColor: primaryAccent,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   ),
                   onPressed: startSession,
@@ -222,11 +233,10 @@ class _DualNBackWidgetState extends State<DualNBackWidget> {
             else ...[
               LinearProgressIndicator(
                 value: currentTrial / totalTrials,
-                backgroundColor: AppTheme.surfaceLight,
-                valueColor: const AlwaysStoppedAnimation(AppTheme.primaryCyan),
+                backgroundColor: cellBgInactive,
+                valueColor: AlwaysStoppedAnimation(primaryAccent),
               ),
               const SizedBox(height: 16),
-              // 3x3 Grid
               AspectRatio(
                 aspectRatio: 1.2,
                 child: GridView.builder(
@@ -242,14 +252,12 @@ class _DualNBackWidgetState extends State<DualNBackWidget> {
                     return AnimatedContainer(
                       duration: const Duration(milliseconds: 150),
                       decoration: BoxDecoration(
-                        color: isActive
-                            ? AppTheme.primaryCyan
-                            : AppTheme.surfaceLight,
+                        color: isActive ? primaryAccent : cellBgInactive,
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: isActive
                             ? [
                                 BoxShadow(
-                                  color: AppTheme.primaryCyan.withOpacity(0.6),
+                                  color: primaryAccent.withValues(alpha: 0.6),
                                   blurRadius: 12,
                                 )
                               ]
@@ -262,7 +270,7 @@ class _DualNBackWidgetState extends State<DualNBackWidget> {
                                 style: const TextStyle(
                                   fontSize: 28,
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.background,
+                                  color: Colors.white,
                                 ),
                               )
                             : null,
@@ -277,22 +285,22 @@ class _DualNBackWidgetState extends State<DualNBackWidget> {
                   Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppTheme.primaryCyan),
+                        side: BorderSide(color: primaryAccent, width: 2),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                       onPressed: checkMatchPosition,
-                      child: const Text('Coincide Posición', style: TextStyle(color: AppTheme.primaryCyan)),
+                      child: Text('Coincide Posición', style: TextStyle(color: primaryAccent, fontWeight: FontWeight.bold)),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppTheme.secondaryPurple),
+                        side: BorderSide(color: secondaryAccent, width: 2),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                       onPressed: checkMatchAudio,
-                      child: const Text('Coincide Letra', style: TextStyle(color: AppTheme.secondaryPurple)),
+                      child: Text('Coincide Letra', style: TextStyle(color: secondaryAccent, fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ],

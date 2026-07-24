@@ -9,6 +9,12 @@ class ReevalScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final secondaryAccent = isDark ? AppTheme.darkSecondaryPurple : AppTheme.lightSecondaryPurple;
+    final textPrimaryColor = theme.textTheme.bodyLarge?.color ?? (isDark ? AppTheme.textPrimary : AppTheme.lightTextPrimary);
+    final textSecondaryColor = theme.textTheme.bodyMedium?.color ?? (isDark ? AppTheme.textSecondary : AppTheme.lightTextSecondary);
+
     return Consumer<AppProvider>(
       builder: (context, provider, child) {
         final history = provider.iqHistory;
@@ -34,46 +40,58 @@ class ReevalScreen extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppTheme.surface,
+                      color: theme.cardTheme.color,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppTheme.secondaryPurple.withOpacity(0.5)),
+                      border: Border.all(color: secondaryAccent.withValues(alpha: 0.5)),
+                      boxShadow: [
+                        if (!isDark)
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          )
+                      ],
                     ),
                     child: Column(
                       children: [
-                        const Icon(Icons.autorenew, size: 48, color: AppTheme.secondaryPurple),
+                        Icon(Icons.autorenew, size: 48, color: secondaryAccent),
                         const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           'Test Posterior Anti-Aprendizaje',
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.textPrimary,
+                            color: textPrimaryColor,
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           'Generación estocástica de matrices visuales para prevenir la memorización y medir la ganancia real de plasticidad cerebral.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                          style: TextStyle(color: textSecondaryColor, fontSize: 13),
                         ),
                         const SizedBox(height: 16),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
-                            color: AppTheme.surfaceLight,
+                            color: secondaryAccent.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
                             daysSinceLast >= 7
                                 ? 'Período óptimo recomendado (7+ días cumplidos)'
                                 : 'Días desde la última evaluación: $daysSinceLast día(s)',
-                            style: const TextStyle(color: AppTheme.accentGreen, fontSize: 12),
+                            style: TextStyle(
+                              color: isDark ? AppTheme.accentGreen : AppTheme.accentGreenLight,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 20),
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.secondaryPurple,
+                            backgroundColor: secondaryAccent,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                             shape: RoundedRectangleBorder(
@@ -105,14 +123,14 @@ class ReevalScreen extends StatelessWidget {
                   const SizedBox(height: 24),
                   Text(
                     'Histórico de Evaluaciones',
-                    style: Theme.of(context).textTheme.titleLarge,
+                    style: theme.textTheme.titleLarge,
                   ),
                   const SizedBox(height: 12),
                   if (history.isEmpty)
-                    const Card(
+                    Card(
                       child: Padding(
-                        padding: EdgeInsets.all(16.0),
-                        child: Text('No hay evaluaciones registradas.', style: TextStyle(color: AppTheme.textMuted)),
+                        padding: const EdgeInsets.all(16.0),
+                        child: Text('No hay evaluaciones registradas.', style: TextStyle(color: textSecondaryColor)),
                       ),
                     )
                   else
@@ -122,24 +140,24 @@ class ReevalScreen extends StatelessWidget {
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: isBase ? AppTheme.primaryCyan : AppTheme.secondaryPurple,
+                            backgroundColor: isBase ? theme.colorScheme.primary : secondaryAccent,
                             child: Text(
                               isBase ? 'BASE' : 'POST',
                               style: const TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.black,
+                                color: Colors.white,
                               ),
                             ),
                           ),
                           title: Text(
                             'IQ: ${res.iqScore} Pts',
-                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
+                            style: TextStyle(fontWeight: FontWeight.bold, color: textPrimaryColor),
                           ),
                           subtitle: Text(
                             'Aciertos: ${res.scoreRaw} | Tiempo: ${res.timeTakenSeconds ~/ 60}m ${res.timeTakenSeconds % 60}s\n'
                             'Fecha: ${res.testedAt.day}/${res.testedAt.month}/${res.testedAt.year} ${res.testedAt.hour}:${res.testedAt.minute.toString().padLeft(2, '0')}',
-                            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                            style: TextStyle(color: textSecondaryColor, fontSize: 12),
                           ),
                         ),
                       );

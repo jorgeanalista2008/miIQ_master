@@ -7,7 +7,12 @@ import 'presentation/screens/onboarding_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MiIQApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => AppProvider()..initialize(),
+      child: const MiIQApp(),
+    ),
+  );
 }
 
 class MiIQApp extends StatelessWidget {
@@ -15,14 +20,17 @@ class MiIQApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => AppProvider()..initialize(),
-      child: MaterialApp(
-        title: 'NeuraPeak - Medición & Optimización Cognitiva',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.darkTheme,
-        home: const RootGate(),
-      ),
+    return Consumer<AppProvider>(
+      builder: (context, provider, child) {
+        return MaterialApp(
+          title: 'NeuraPeak - Medición & Optimización Cognitiva',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: provider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+          home: const RootGate(),
+        );
+      },
     );
   }
 }

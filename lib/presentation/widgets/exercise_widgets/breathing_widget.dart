@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics_helper.dart';
 import '../../../logic/app_provider.dart';
 
@@ -46,7 +45,6 @@ class _BreathingWidgetState extends State<BreathingWidget>
   }
 
   void runPhase(int phaseIndex) {
-    // 0: Inhale (4s), 1: Hold (4s), 2: Exhale (4s), 3: Hold (4s)
     if (!mounted) return;
 
     HapticsHelper.lightImpact();
@@ -108,27 +106,30 @@ class _BreathingWidgetState extends State<BreathingWidget>
       durationMinutes: 5,
     );
 
+    final theme = Theme.of(context);
+    final primaryAccent = theme.colorScheme.primary;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.surface,
-        title: const Text('¡Enfoque Profundo Logrado!',
-            style: TextStyle(color: AppTheme.primaryCyan)),
-        content: const Column(
+        backgroundColor: theme.cardTheme.color,
+        title: Text('¡Enfoque Profundo Logrado!',
+            style: TextStyle(color: primaryAccent, fontWeight: FontWeight.bold)),
+        content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Frecuencia cardíaca regulada y corteza prefrontal en calma para máximo enfoque.',
-                style: TextStyle(color: AppTheme.textPrimary, fontSize: 14)),
-            SizedBox(height: 8),
+                style: TextStyle(color: theme.textTheme.bodyLarge?.color, fontSize: 14)),
+            const SizedBox(height: 8),
             Text('Registro de hábito en SQLite exitoso.',
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 12)),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Aceptar', style: TextStyle(color: AppTheme.primaryCyan)),
+            child: Text('Aceptar', style: TextStyle(color: primaryAccent, fontWeight: FontWeight.bold)),
           )
         ],
       ),
@@ -144,38 +145,44 @@ class _BreathingWidgetState extends State<BreathingWidget>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primaryAccent = theme.colorScheme.primary;
+    final secondaryAccent = theme.colorScheme.secondary;
+    final textPrimaryColor = theme.textTheme.bodyLarge?.color ?? Colors.black;
+    final textSecondaryColor = theme.textTheme.bodyMedium?.color ?? Colors.grey;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.air, color: AppTheme.primaryCyan),
-                SizedBox(width: 8),
+                Icon(Icons.air, color: primaryAccent),
+                const SizedBox(width: 8),
                 Text(
                   'Respiración Box 4-4-4-4',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+                    color: textPrimaryColor,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Técnica de la Fuerza Naval (Navy SEALs) para reducir cortisol y entrar en estado de flujo Deep Work.',
-              style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+              style: TextStyle(color: textSecondaryColor, fontSize: 13),
             ),
             const SizedBox(height: 16),
             if (!isActive)
               Center(
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryCyan,
-                    foregroundColor: Colors.black,
+                    backgroundColor: primaryAccent,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   ),
                   onPressed: startBreathing,
@@ -189,10 +196,10 @@ class _BreathingWidgetState extends State<BreathingWidget>
                   children: [
                     Text(
                       phaseText,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryCyan,
+                        color: primaryAccent,
                         letterSpacing: 1.5,
                       ),
                     ),
@@ -209,13 +216,13 @@ class _BreathingWidgetState extends State<BreathingWidget>
                               shape: BoxShape.circle,
                               gradient: RadialGradient(
                                 colors: [
-                                  AppTheme.primaryCyan.withOpacity(0.8),
-                                  AppTheme.secondaryPurple.withOpacity(0.3),
+                                  primaryAccent.withValues(alpha: 0.8),
+                                  secondaryAccent.withValues(alpha: 0.3),
                                 ],
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppTheme.primaryCyan.withOpacity(0.5),
+                                  color: primaryAccent.withValues(alpha: 0.5),
                                   blurRadius: 20 * _scaleAnimation.value,
                                   spreadRadius: 5,
                                 )
@@ -231,7 +238,7 @@ class _BreathingWidgetState extends State<BreathingWidget>
                     const SizedBox(height: 20),
                     Text(
                       'Ciclo ${cyclesCompleted + 1} de $totalCycles',
-                      style: const TextStyle(color: AppTheme.textSecondary),
+                      style: TextStyle(color: textSecondaryColor),
                     ),
                   ],
                 ),
